@@ -1,161 +1,78 @@
-# Hytale Plugin Template
+# Advanced Durability Loss On Death
 
-A ready-to-use starting point for creating Hytale server plugins with Java, _or Kotlin_. If you've
-been using the Asset Editor and want to start writing server-side logic — custom commands, event
-handling, gameplay systems — this is the simplest place to begin.
+A Hytale server plugin that lets you choose **which inventory sections** lose durability when a
+player dies.
 
-This template uses the [Hytale Gradle Plugin](https://github.com/AzureDoom/Hytale-Gradle-Plugin),
-a Gradle plugin maintained by AzureDoom for Hytale mod/plugin development. It handles the repetitive
-project setup work for you, including manifest generation, validation, local server runs, IDE source
-setup, and optional hosted Hytale Javadoc injection.
+In vanilla Hytale, the world's death config sets a durability loss percentage that applies to the
+player's items on death. This plugin keeps that percentage but lets you decide where it applies.
+For example, only worn armor can lose durability while tools and weapons on the hotbar keep theirs.
 
-## How to start
+## How it works
 
-1. Copy the template by downloading it or using the **Use this template** button.
-2. [Configure or install the Java SDK](https://hytalemodding.dev/en/docs/guides/plugin/setting-up-env)
-   to use Java 25. JetBrains Runtime is recommended for the best hot-reload/debugging experience.
-3. Open the project in your favorite IDE. We recommend
-   [IntelliJ IDEA](https://www.jetbrains.com/idea/download).
-4. Update the project values in `gradle.properties`:
-    - `rootProject.name` in `settings.gradle.kts`
-    - `group`
-    - `manifest_group`
-    - `mod_name`
-    - `mod_id`
-    - `main_class`
-    - `mod_author`
-    - `mod_description`
-    - `mod_url`
-5. Optionally run `./gradlew` if your IDE does not automatically sync the project.
-6. Prepare the Hytale development environment:
+- When a player dies, the plugin reads the durability loss percentage the vanilla death config would
+  apply, then sets the vanilla loss to 0 for that death.
+- It applies the same loss itself, but only to the inventory sections enabled in the config.
+- Each affected item loses `maxDurability × percentage` durability. The vanilla rules still apply:
+  empty, invalid, unbreakable or already broken items are skipped, and so are items that opt out of
+  durability loss on death.
+- If a piece of armor breaks, the player's stats are recalculated, as in vanilla.
+- The respawn screen still shows the configured percentage, not 0%.
+- If the world's percentage is 0, or the player is in a state where vanilla wouldn't reduce
+  durability, nothing happens.
 
-   ```bash
-   ./gradlew setupHytaleDev
-   ```
+## Configuration
 
-7. Run the local development server:
+The plugin writes `config.json` to its data folder on first start:
 
-   ```bash
-   ./gradlew runServer
-   ```
-
-> On Windows, use `./gradlew.bat` or `gradlew.bat` instead of `./gradlew`. The Gradle wrapper is
-> included so you do not need to install Gradle separately; only Java is required.
-
-When the server starts, the output may prompt you to authorize your Hytale server. After that, you
-can begin developing your plugin while the server handles local development runs.
-
-From here, the [HytaleModding guides](https://hytalemodding.dev/en/docs/guides/plugin/build-and-test)
-cover more details.
-
-## Hytale Gradle Plugin
-
-This template is built around AzureDoom's `com.azuredoom.hytale-tools` Gradle plugin.
-
-The plugin is configured in `build.gradle.kts`:
-
-```kotlin
-plugins {
-    idea
-    java
-    id("com.azuredoom.hytale-tools") version "1.+"
+```json
+{
+  "AffectArmorSlots": true,
+  "AffectHotbarSlots": false,
+  "AffectInventorySlots": false,
+  "AffectBackpackSlots": false,
+  "AffectUtilitySlots": false
 }
 ```
 
-The AzureDoom Maven repository is configured in `settings.gradle.kts`:
+| Key                    | Default | Section affected          |
+|------------------------|---------|---------------------------|
+| `AffectArmorSlots`     | `true`  | Equipped armor            |
+| `AffectHotbarSlots`    | `false` | Hotbar                    |
+| `AffectInventorySlots` | `false` | Main inventory (storage)  |
+| `AffectBackpackSlots`  | `false` | Backpack                  |
+| `AffectUtilitySlots`   | `false` | Utility slots             |
 
-```kotlin
-pluginManagement {
-    repositories {
-        gradlePluginPortal()
-        mavenCentral()
-        maven {
-            name = "AzureDoom Maven"
-            url = uri("https://maven.azuredoom.com/mods")
-        }
-    }
-}
-```
+To change *how much* durability is lost, edit the world's death config
+(`ItemsDurabilityLossPercentage`). This plugin only controls *where* the loss applies.
 
-Most plugin-specific settings are controlled from `gradle.properties` and passed into the
-`hytaleTools` block in `build.gradle.kts`. This keeps common project metadata in one easy-to-edit
-place.
+## Installation
 
-For full plugin documentation, configuration options, tasks, and multi-project setup, visit the
-[Hytale Gradle Plugin repository](https://github.com/AzureDoom/Hytale-Gradle-Plugin).
+1. Download the plugin JAR or build it yourself (see below).
+2. Put it in your server's `mods` folder.
+3. Start the server once to create the config, then edit it as needed and restart.
 
-## Useful commands
+Supported server versions: `>=0.8.3 <0.9.0`.
+
+## Building
+
+Requires Java 25. The Gradle wrapper is included.
 
 ```bash
-# Sync/setup the local Hytale development environment
+# Set up the local Hytale development environment (first time only)
 ./gradlew setupHytaleDev
 
-# Run the local Hytale server
-./gradlew runServer
-
-# Run the server with debugging and hot swap enabled
-./gradlew runServer -Ddebug=true -Dhotswap=true
-
-# Check your JVM and hot swap setup
-./gradlew hytaleJvmDoctor
-
-# Build the plugin
+# Build the plugin JAR
 ./gradlew build
 
-# Refresh dependencies if something fails to resolve
-./gradlew build --refresh-dependencies
+# Run a local development server with the plugin loaded
+./gradlew runServer
 ```
 
-## Project structure
+On Windows, use `gradlew.bat` instead of `./gradlew`.
 
-```text
-src/main/java/        Plugin source code
-src/main/resources/   Plugin resources, including manifest.json
-gradle.properties     Main template configuration
-build.gradle.kts      Gradle build and Hytale Gradle Plugin configuration
-settings.gradle.kts   Plugin repositories and project name
-```
-
-## Manifest configuration
-
-The generated `manifest.json` is driven by the values in `gradle.properties`, including:
-
-- `manifest_group`
-- `mod_id`
-- `version`
-- `mod_description`
-- `mod_author`
-- `mod_url`
-- `main_class`
-- `manifest_dependencies`
-- `manifest_opt_dependencies`
-- `manifestServerVersion`
-
-After changing these values, run:
-
-```bash
-./gradlew updatePluginManifest
-```
-
-## Troubleshooting
-
-- **Gradle sync fails in IntelliJ** — Check that Java 25 is installed and configured under
-  **File → Project Structure → SDKs**.
-- **The Hytale Gradle Plugin does not resolve** — Make sure `settings.gradle.kts` includes the
-  AzureDoom Maven repository at `https://maven.azuredoom.com/mods`.
-- **Build fails with missing dependencies** — Run `./gradlew build --refresh-dependencies` and make
-  sure you have internet access.
-- **Permission denied on `./gradlew`** — Run `chmod +x gradlew` on macOS/Linux.
-- **Hot reload or enhanced class redefinition does not work** — Use JetBrains Runtime and try
-  `./gradlew hytaleJvmDoctor` to verify your JVM setup.
-
-## Resources
-
-- [Hytale Gradle Plugin](https://github.com/AzureDoom/Hytale-Gradle-Plugin)
-- [Hytale Modding Guides](https://hytalemodding.dev)
-- [Hytale Modding Discord](https://discord.gg/hytalemodding)
+This project uses AzureDoom's [Hytale Gradle Plugin](https://github.com/AzureDoom/Hytale-Gradle-Plugin).
+`manifest.json` is generated from the values in `gradle.properties`.
 
 ## License
 
-Add your own license after copying the template. We recommend MIT, BSD, or Apache to keep the
-modding community open.
+MIT. See [LICENSE](LICENSE).

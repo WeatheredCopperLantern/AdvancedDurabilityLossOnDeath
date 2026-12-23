@@ -1,6 +1,5 @@
 plugins {
-// Uncomment if you are using IntelliJ.
-//  idea
+    idea
     java
     id("com.azuredoom.hytale-tools") version "1.+"
 }
@@ -34,7 +33,6 @@ hytaleTools {
     patchline = property("patchline").toString()
     injectServerJavadocsIntoSources = property("injectServerJavadocsIntoSources").toString().toBoolean()
     generateAssetsBinary = property("generateAssetsBinary").toString().toBoolean()
-    // hytaleHomeOverride = property("hytaleHomeOverride").toString()
 }
 
 repositories {
@@ -42,14 +40,13 @@ repositories {
 }
 
 tasks.named<Jar>("jar") {
-    archiveBaseName.set(project.property("mod_name").toString())
+    archiveBaseName.set(project.property("mod_id").toString())
     archiveVersion.set(project.property("version").toString())
 }
 
-// Uncomment if you are using IntelliJ.
-// idea {
-//     module {
-//         isDownloadSources = true
-//         isDownloadJavadoc = true
-//     }
-// }
+idea {
+    module {
+        isDownloadSources = true
+        isDownloadJavadoc = true
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "AffectArmorSlots": true,
+  "AffectHotbarSlots": false,
+  "AffectInventorySlots": false,
+  "AffectBackpackSlots": false,
+  "AffectUtilitySlots": false
+}
